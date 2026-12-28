@@ -1,11 +1,10 @@
 :root {
-  --bg: #f7f7f5; --card: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #e3e3e0;
-  --accent: #2f5bd3; --accent-ink: #ffffff; --good: #1f8a4c; --warn: #b26b00; --bad: #c0392b;
-  --B: #2f5bd3; --S: #8a3ffc; --A: #0f8b8d; --H: #b26b00;
-  --radius: 10px; --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
-}
-@media (prefers-color-scheme: dark) {
-  :root { --bg: #151517; --card: #1f1f22; --ink: #ececee; --muted: #9a9aa2; --line: #303035; --accent: #6d8ff0; }
+  --bg: #fbfaf5; --card: #ffffff; --ink: #162e30; --muted: #516666; --line: #d8e0d9;
+  --accent: #006b5c; --accent-ink: #ffffff; --good: #006b5c; --warn: #b36f19; --bad: #962e17;
+  --mint: #e6f4ed; --deep: #113b3a;
+  --B: #006b5c; --S: #6b4fa1; --A: #1f6f9c; --H: #b36f19;
+  --radius: 12px; --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+  --serif: Georgia, "Times New Roman", serif;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink);
@@ -18,8 +17,8 @@ a { color: var(--accent); }
 .top nav a { text-decoration: none; color: var(--muted); }
 .top nav a.on { color: var(--ink); font-weight: 600; }
 main { max-width: 880px; margin: 0 auto; padding: 1.2rem; }
-h1 { font-size: 1.6rem; margin: .2rem 0 .4rem; }
-h2 { font-size: 1.2rem; margin: 1.4rem 0 .6rem; }
+h1 { font: normal 2rem/1.15 var(--serif); margin: .2rem 0 .4rem; }
+h2 { font: normal 1.45rem/1.2 var(--serif); margin: 1.4rem 0 .6rem; }
 .muted { color: var(--muted); }
 .small { font-size: .88rem; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.1rem; margin: .8rem 0; }
@@ -60,19 +59,68 @@ label { display: block; margin: .6rem 0 .2rem; font-weight: 600; }
 table { border-collapse: collapse; width: 100%; margin: .6rem 0; font-size: .93rem; }
 th, td { border: 1px solid var(--line); padding: .35rem .55rem; text-align: left; vertical-align: top; }
 th { background: var(--bg); }
-.lesson h2 { border-top: 1px solid var(--line); padding-top: 1rem; }
-.lesson pre { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: .7rem; overflow-x: auto; font-size: .85rem; }
-.lesson code { font-family: var(--mono); font-size: .9em; }
-.lesson .diagram { margin: .8rem 0; overflow-x: auto; text-align: center; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: .6rem; }
-.lesson pre.mermaid { background: none; border: none; margin: 0; white-space: pre; }
-.lesson pre.mermaid:not([data-processed]) { color: var(--muted); text-align: left; }
+/* Lesson pages: header, side map, numbered sections */
+.lesson { font-size: 17px; line-height: 1.65; overflow-wrap: anywhere; }
+.lesson section { padding: 40px 0 30px; border-bottom: 1px solid var(--line); scroll-margin-top: 56px; }
+.lesson section:first-child { padding-top: 12px; }
+.lesson .num { font: bold 12px/1.5 var(--mono); text-transform: uppercase; letter-spacing: 1.5px; color: var(--accent); }
+.lesson h2 { font: normal 34px/1.15 var(--serif); letter-spacing: -.6px; margin: 8px 0 20px; }
+.lesson h3 { font-size: 20px; line-height: 1.35; margin: 26px 0 8px; }
+.lesson li { margin: 8px 0; }
+.lesson table { font-size: 15px; line-height: 1.55; }
+.lesson th, .lesson td { border: 0; border-bottom: 1px solid var(--line); padding: 11px 10px; overflow-wrap: normal; }
+.lesson th { background: #e8ede8; }
+.lesson pre { background: #173738; color: #eef9f3; border-radius: 9px; padding: 18px; overflow-x: auto; font-size: 14px; }
+.lesson code { font-family: var(--mono); font-size: .88em; }
+.lesson :not(pre) > code { background: #e3eee7; padding: 2px 4px; border-radius: 4px; }
+.lesson .diagram { margin: 20px 0; overflow-x: auto; text-align: center; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+.lesson pre.diagram-src { background: none; color: var(--ink); border: none; margin: 0; padding: 0; white-space: pre; }
+.lesson pre.diagram-src:not([data-processed]) { color: var(--muted); text-align: left; }
 .lesson pre.mermaid-failed::before { content: "This diagram couldn't be drawn; showing its source."; display: block; font-size: .78rem; color: var(--warn); }
-.lesson blockquote { margin: .8rem 0; padding: .5rem .9rem; border-left: 4px solid var(--line); background: var(--bg); border-radius: 0 8px 8px 0; }
-.lesson blockquote.callout-tip { border-left-color: var(--good); }
-.lesson blockquote.callout-warning { border-left-color: var(--warn); }
-.lesson blockquote.callout-note { border-left-color: var(--accent); }
-.lesson details { margin: .3rem 0 .8rem; }
-.lesson summary { cursor: pointer; color: var(--accent); }
+.lesson blockquote { margin: 20px 0; padding: 14px 20px; border-left: 4px solid #c47d27; background: #fff5e4; border-radius: 0 10px 10px 0; }
+.lesson blockquote.callout-tip, .lesson blockquote.callout-note { border-left-color: var(--accent); background: var(--mint); }
+.lesson blockquote > :first-child { margin-top: 0; } .lesson blockquote > :last-child { margin-bottom: 0; }
+.lesson details { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 13px 18px; margin: 14px 0; }
+.lesson summary { cursor: pointer; color: var(--accent); font-weight: 650; }
+.lesson textarea { background: var(--card); }
+.lesson .diagram svg { cursor: zoom-in; }
+.lesson .diagram.zoom { text-align: left; }
+.lesson .diagram.zoom svg { cursor: zoom-out; }
+.lesson .finished { margin-top: 26px; }
+.lesson .finished label { display: flex; gap: 10px; align-items: baseline; margin: 6px 0; cursor: pointer; }
+.lesson .finished input { width: auto; flex: none; }
+.lesson [hidden], .lesson.basics section.deep { display: none; }
+.lesson .think { color: var(--muted); font-size: 15px; margin-bottom: 6px; }
+.lesson button.reveal { border: 1px solid var(--accent); color: var(--accent); background: var(--mint); font-weight: 700; }
+.lesson .gate { margin: 26px 0; padding: 20px 22px; border: 1px dashed var(--accent); border-radius: 12px; }
+.lesson .gate p { margin: 0 0 12px; }
+#lesson-nav button.locked { opacity: .45; }
+
+body.lesson-page main { max-width: none; padding: 0; }
+.hero { background: var(--deep); color: #f8f7ee; padding: 34px 6vw 42px; }
+.hero > div { max-width: 1100px; margin: auto; }
+.hero .back { color: #c0f9dd; text-decoration: none; font-size: 14px; }
+.hero .tag { font: bold 12px/1.5 var(--mono); text-transform: uppercase; letter-spacing: 1.5px; color: #a1e6c5; margin-top: 18px; }
+.hero h1 { font-size: clamp(38px, 6.5vw, 72px); line-height: 1.08; letter-spacing: -2px; margin: 12px 0; }
+.hero p { max-width: 720px; font: 21px/1.45 var(--serif); margin: 12px 0 14px; }
+.hero .meta { max-width: 720px; font-size: 14px; color: #c9ddd7; }
+.hero .meta p { font: inherit; margin: 0; }
+.hero .jumps button { background: none; border: 0; padding: 0; margin: 14px 22px 0 0; color: #c0f9dd; text-decoration: underline; font-size: 15px; }
+.wrap { display: grid; grid-template-columns: 210px minmax(0, 750px); gap: 6%; justify-content: center; padding: 0 24px 80px; }
+#lesson-nav { position: sticky; top: 64px; align-self: start; margin-top: 40px; max-height: calc(100vh - 90px); overflow-y: auto; }
+#lesson-nav small { display: block; margin-bottom: 10px; font: bold 12px/1.5 var(--mono); text-transform: uppercase; letter-spacing: 1.5px; color: var(--accent); }
+#lesson-nav button { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 7px 0; font-size: 14px; color: var(--muted); }
+#lesson-nav button:hover, #lesson-nav button.sel { color: var(--accent); font-weight: 700; }
+#lesson-box { min-width: 0; }
+@media (max-width: 860px) {
+  .wrap { display: block; padding: 0 18px 40px; }
+  #lesson-nav { position: static; max-height: none; display: flex; flex-wrap: wrap; gap: 0 14px; margin-top: 18px; }
+  #lesson-nav small { display: none; }
+  #lesson-nav button { width: auto; font-size: 13px; }
+  .hero { padding: 26px 18px 30px; }
+  .lesson h2 { font-size: 28px; }
+  .lesson table { display: block; overflow-x: auto; }
+}
 .topic-list td:first-child { white-space: nowrap; font-family: var(--mono); }
 .toast { position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg);
   padding: .5rem 1rem; border-radius: 8px; font-size: .9rem; }

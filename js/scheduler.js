@@ -84,11 +84,12 @@
   // ---------------------------------------------------------------- what each slot asks of you
   // A topic split over `of` days: part 1 = §1–5, the rest of §6–11 spread over the remaining parts.
   function sectionsForPart(part, of) {
-    if (of <= 1) return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+    if (of <= 1) return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
     if (part === 1) return [1, 2, 3, 4, 5];
     const rest = [6, 7, 8, 9, 10, 11];
     const size = Math.ceil(rest.length / (of - 1));
-    return rest.slice((part - 2) * size, (part - 1) * size);
+    const secs = rest.slice((part - 2) * size, (part - 1) * size);
+    return part === of ? secs.concat(12) : secs;   // "Make it stick" closes the topic
   }
 
   // The five evidence-based steps, spread over the days a topic takes.

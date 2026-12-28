@@ -45,6 +45,7 @@
     lock.onclick = (e) => { e.preventDefault(); localStorage.removeItem(KEY_STORE); location.reload(); };
     nav.appendChild(lock);
     await loadScript("js/scheduler.js");
+    await loadScript("js/reveal.js");
     await loadScript("js/app.js");
   }
 

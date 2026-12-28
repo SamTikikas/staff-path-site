@@ -33,7 +33,7 @@
 
   // ---------------------------------------------------------------- progress (localStorage + backup file)
   const blank = () => ({ v: 1, startDate: null, studyTime: "20:00", completed: {}, topics: {}, ticks: {},
-    cards: {}, retro: {}, mock: {}, notes: [] });
+    cards: {}, retro: {}, mock: {}, notes: [], answers: {}, deeper: {}, checks: {} });
   function load() {
     try {
       const s = JSON.parse(localStorage.getItem(KEY));
@@ -112,16 +112,95 @@
   const REPO = "https://github.com/SamTikikas/staff-engineer-path/blob/main/01-learning/";
   const LOCAL = location.protocol === "file:" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   const outside = (rel) => (LOCAL ? rel : REPO + rel.replace(/^(\.\.\/)+/, ""));
+  // A lesson is shown as numbered blocks: first principles, the picture, then sections 1–12.
+  const LABELS = { 9: "Hands-on", 10: "Interview", 11: "Remember", 12: "Make it stick" };
+  function lessonBlocks(lesson) {
+    const doc = new DOMParser().parseFromString(lesson.intro, "text/html");
+    const heads = [...doc.body.querySelectorAll(":scope > h3")];
+    const hook = heads.length && !/^\W*(first principles|start here)/i.test(heads[0].textContent) ? heads.shift().textContent : "";
+    const meta = doc.body.querySelector("blockquote.callout-note");
+    const intro = heads.map((h) => {
+      let html = "", el = h.nextElementSibling;
+      for (; el && el.tagName !== "H3"; el = el.nextElementSibling) if (el.tagName !== "HR") html += el.outerHTML;
+      const first = /first principles/i.test(h.textContent);
+      return { key: first ? "first" : "picture", label: first ? "Think from zero" : "See it",
+        title: h.textContent.replace(/^[^A-Za-z]+/, ""), html };
+    });
+    const deep = lesson.sections.map((s) => ({ key: s.n, label: LABELS[s.n] || "Deep dive", title: s.title, html: s.html }));
+    const blocks = intro.concat(deep);
+    blocks.forEach((b, i) => (b.num = String(i + 1).padStart(2, "0")));
+    return { hook, meta: meta ? meta.innerHTML : "", blocks };
+  }
   function lessonHTML(lesson, sections, withIntro) {
-    const secs = lesson.sections.filter((s) => !sections || sections.includes(s.n));
-    const html = `<div class="lesson">${withIntro ? lesson.intro : ""}${secs.map((s) => `<h2>${s.n}. ${esc(s.title)}</h2>${s.html}`).join("")}</div>`;
+    const { blocks } = lessonBlocks(lesson);
+    const shown = blocks.filter((b) => (typeof b.key === "number" ? !sections || sections.includes(b.key) : withIntro));
+    const note = (st.answers || {})[lesson.id] || "";
+    // Until "Go deeper" is clicked, a beginner sees first principles, the picture and "Make it stick".
+    const collapse = withIntro && !st.deeper[lesson.id];
+    const deep = (b) => collapse && typeof b.key === "number" && b.key !== 12;
+    const html = `<div class="lesson">${shown.map((b) => `<section id="ls-${b.num}"${deep(b) ? ' class="deep"' : ""}>
+      <div class="num">${b.num} / ${b.label}</div><h2>${esc(b.title)}</h2>${b.html}
+      ${b.key === 12 ? `<label for="note">Your answers (saved on this device)</label>
+        <textarea id="note" data-answer="${lesson.id}" placeholder="Write it without looking">${esc(note)}</textarea>` : ""}
+    </section>`).join("")}</div>`;
     return LOCAL ? html : html.replace(/href="(\.\.\/[^"]*)"/g, (m, rel) => `href="${outside(rel)}" rel="noopener"`);
   }
+  // The full lesson page also gets a header and a "Lesson map" down the side.
+  function lessonFrame(lesson) {
+    const { hook, meta, blocks } = lessonBlocks(lesson);
+    const hero = document.getElementById("hero-sub");
+    if (hero) hero.textContent = hook;
+    const info = document.getElementById("hero-meta");
+    if (info) info.innerHTML = meta;
+    const nav = document.getElementById("lesson-nav");
+    const locked = (b) => document.querySelector(`.lesson.basics #ls-${b.num}.deep`) ? ' class="locked"' : "";
+    if (nav) nav.innerHTML = `<small>Lesson map</small>${blocks.map((b) =>
+      `<button data-jump="ls-${b.num}"${locked(b)}>${b.num} &nbsp; ${esc(b.key === "first" ? "First principles" : b.key === "picture" ? "The picture" : b.title)}</button>`).join("")}`;
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-jump]");
+    if (!b) return;
+    const to = b.dataset.jump === "task"
+      ? [...document.querySelectorAll(".lesson section")].find((s) => /Hands-on/.test(s.querySelector(".num").textContent))
+      : b.dataset.jump === "stick"
+        ? [...document.querySelectorAll(".lesson section")].pop()
+        : document.getElementById(b.dataset.jump);
+    if (!to) return;
+    if (to.matches(".lesson.basics .deep")) document.querySelector(".gate button").click();
+    drawing.then(() => to.scrollIntoView({ behavior: "smooth" }));
+  });
+  document.addEventListener("input", (e) => {
+    const id = e.target.dataset && e.target.dataset.answer;
+    if (!id) return;
+    (st.answers = st.answers || {})[id] = e.target.value;
+    save();
+  });
+  window.addEventListener("scroll", () => {
+    const links = [...document.querySelectorAll("#lesson-nav [data-jump]")];
+    let on = links[0];
+    for (const a of links) {
+      const s = document.getElementById(a.dataset.jump);
+      if (s && s.getClientRects().length && s.getBoundingClientRect().top < 140) on = a;
+    }
+    links.forEach((a) => a.classList.toggle("sel", a === on));
+  }, { passive: true });
   function fillLesson(id, sections, withIntro) {
     loadLesson(id).then((l) => {
       const box = document.getElementById("lesson-box");
       if (!box) return;
       box.innerHTML = lessonHTML(l, sections, withIntro);
+      const page = box.querySelector(".lesson");
+      LessonUI.stepReveal(page);
+      LessonUI.zoom(page);
+      const last = page.querySelector("textarea[data-answer]");
+      LessonUI.checklist(last && last.closest("section"), l.id[0] === "H", st.checks[l.id] || [], (ticked) => { st.checks[l.id] = ticked; save(); });
+      LessonUI.basics(page, () => {
+        st.deeper[l.id] = true;
+        save();
+        document.querySelectorAll("#lesson-nav .locked").forEach((b) => b.classList.remove("locked"));
+        drawDiagrams(box);
+      });
+      if (document.getElementById("lesson-nav")) lessonFrame(l);
       drawDiagrams(box);
     }).catch((e) => { const box = document.getElementById("lesson-box"); if (box) box.textContent = e.message; });
   }
@@ -134,8 +213,7 @@
         const s = document.createElement("script");
         s.src = "vendor/mermaid.min.js";
         s.onload = () => {
-          const dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-          window.mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "default", securityLevel: "strict" });
+          window.mermaid.initialize(LessonUI.diagramConfig);
           resolve(window.mermaid);
         };
         s.onerror = () => reject(new Error("vendor/mermaid.min.js missing"));
@@ -144,10 +222,12 @@
     }
     return mermaidReady;
   }
+  // Diagrams in still-hidden sections are drawn when they open: Mermaid can't measure hidden text.
+  let drawing = Promise.resolve();
   function drawDiagrams(box) {
-    const nodes = [...box.querySelectorAll("pre.mermaid")];
+    const nodes = [...box.querySelectorAll("pre.diagram-src:not([data-processed])")].filter((n) => !n.closest(".basics .deep"));
     if (!nodes.length) return;
-    loadMermaid().then((m) => m.run({ nodes, suppressErrors: true })).catch((e) => {
+    drawing = loadMermaid().then((m) => m.run({ nodes, suppressErrors: true })).catch((e) => {
       nodes.forEach((n) => n.classList.add("mermaid-failed"));
       console.warn("Diagram failed:", e);
     });
@@ -441,8 +521,14 @@
     const t = topic(id);
     if (!t) return `<p>No lesson ${esc(id)}. <a href="#/topics">All topics</a></p>`;
     ui.after2 = () => fillLesson(id, null, true);
-    return `<p class="small"><a href="javascript:history.back()">← Back</a></p><h1>${t.id} ${esc(t.name)}</h1>
-      <div class="card" id="lesson-box"><p class="muted">Loading…</p></div>`;
+    const track = D.tracks[id[0]].name;
+    return `<header class="hero"><div>
+        <a class="back" href="javascript:history.back()">← Back</a>
+        <div class="tag">${esc(track)} &nbsp;/&nbsp; lesson ${t.id}${t.readMin ? ` &nbsp;•&nbsp; ~${t.readMin} min with practice` : ""}</div>
+        <h1>${esc(t.name)}</h1><p id="hero-sub"></p><div id="hero-meta" class="meta"></div>
+        <div class="jumps"><button data-jump="ls-01">Start the lesson ↓</button><button data-jump="task">Do the task ↓</button><button data-jump="stick">Make it stick ↓</button></div>
+      </div></header>
+      <div class="wrap"><nav id="lesson-nav"></nav><div id="lesson-box"><p class="muted">Loading…</p></div></div>`;
   };
 
   function topicStatus(id) {
@@ -612,6 +698,7 @@
     if (!st.startDate && !["settings", "start", "lesson", "topics"].includes(parts[0])) html = views.start();
     const after = ui.after, after2 = ui.after2;
     ui.after = ui.after2 = null;
+    document.body.classList.toggle("lesson-page", parts[0] === "lesson" && !!topic(parts[1]));
     $app.innerHTML = html;
     document.querySelectorAll(".top nav a").forEach((a) => a.classList.toggle("on", a.getAttribute("href") === `#/${parts[0] === "day" ? "" : parts[0]}`));
     if (after) after();
