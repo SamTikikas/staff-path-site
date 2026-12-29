@@ -211,7 +211,7 @@
     if (!mermaidReady) {
       mermaidReady = new Promise((resolve, reject) => {
         const s = document.createElement("script");
-        s.src = "vendor/mermaid.min.js";
+        s.src = "vendor/mermaid.min.js?v=ad6c5d7fc7";
         s.onload = () => {
           window.mermaid.initialize(LessonUI.diagramConfig);
           resolve(window.mermaid);

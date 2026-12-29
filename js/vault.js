@@ -44,9 +44,9 @@
     lock.href = "#/"; lock.textContent = "Lock"; lock.title = "Forget the password on this device";
     lock.onclick = (e) => { e.preventDefault(); localStorage.removeItem(KEY_STORE); location.reload(); };
     nav.appendChild(lock);
-    await loadScript("js/scheduler.js");
-    await loadScript("js/reveal.js");
-    await loadScript("js/app.js");
+    await loadScript("js/scheduler.js?v=ad6c5d7fc7");
+    await loadScript("js/reveal.js?v=ad6c5d7fc7");
+    await loadScript("js/app.js?v=ad6c5d7fc7");
   }
 
   function showForm(message) {
@@ -65,10 +65,11 @@
       e.preventDefault();
       const msg = document.getElementById("msg");
       msg.textContent = "Unlocking…";
+      const remember = document.getElementById("remember").checked;   // read now: start() replaces the form
       try {
         key = await deriveKey(document.getElementById("pw").value);
         await start();
-        if (document.getElementById("remember")?.checked !== false) {
+        if (remember) {
           localStorage.setItem(KEY_STORE, b64.enc(await crypto.subtle.exportKey("raw", key)));
         }
       } catch (err) {
